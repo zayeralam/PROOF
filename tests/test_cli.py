@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -167,6 +168,79 @@ class BuiltinCheckTests(unittest.TestCase):
             result = run_git_whitespace_check(Path.cwd(), "json")
         self.assertEqual(result["status"], "timed_out")
         self.assertIsNone(result["exit_code"])
+
+
+@unittest.skipUnless(shutil.which("git"), "Git is required for integration tests")
+class UntrackedGitIntegrationTests(unittest.TestCase):
+    def create_repository(self, directory: str) -> Path:
+        root = Path(directory)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        (root / "tracked.txt").write_text("baseline\n", encoding="utf-8")
+        subprocess.run(
+            [
+                "git", "-c", "user.name=PROOF Tests",
+                "-c", "user.email=proof-tests@example.invalid",
+                "add", "tracked.txt",
+            ],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            [
+                "git", "-c", "user.name=PROOF Tests",
+                "-c", "user.email=proof-tests@example.invalid",
+                "commit", "-q", "-m", "initial",
+            ],
+            cwd=root,
+            check=True,
+        )
+        return root
+
+    def test_untracked_whitespace_is_detected_without_staging(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / "new file.py").write_text("value = 1  \n", encoding="utf-8")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "failed")
+            staged = subprocess.run(
+                ["git", "diff", "--cached", "--name-only"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(staged.stdout, "")
+
+    def test_clean_untracked_file_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / "new file.py").write_text("value = 1\n", encoding="utf-8")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "passed")
+
+    def test_ignored_files_are_not_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / ".gitignore").write_text("ignored.txt\n", encoding="utf-8")
+            subprocess.run(["git", "add", ".gitignore"], cwd=root, check=True)
+            subprocess.run(
+                [
+                    "git", "-c", "user.name=PROOF Tests",
+                    "-c", "user.email=proof-tests@example.invalid",
+                    "commit", "-q", "-m", "ignore generated file",
+                ],
+                cwd=root,
+                check=True,
+            )
+            (root / "ignored.txt").write_text("generated  \n", encoding="utf-8")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "passed")
 
 
 class JsonReportTests(unittest.TestCase):
