@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,160 @@ class BuiltinCheckTests(unittest.TestCase):
         self.assertEqual(result["status"], "timed_out")
         self.assertIsNone(result["exit_code"])
         self.assertEqual(result["timeout_seconds"], 30)
+
+
+    def test_untracked_file_whitespace_error_fails_check(self) -> None:
+        tracked = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=0, stdout="", stderr=""
+        )
+        untracked = subprocess.CompletedProcess(
+            args=["git", "ls-files"],
+            returncode=0,
+            stdout=b"new file.py\0",
+            stderr=b"",
+        )
+        whitespace = subprocess.CompletedProcess(
+            args=["git", "diff"],
+            returncode=3,
+            stdout="new file.py:1: trailing whitespace.\n",
+            stderr="",
+        )
+        with patch(
+            "proof.cli.subprocess.run", side_effect=[tracked, untracked, whitespace]
+        ) as run:
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("new file.py", result["error"])
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_args_list[2].args[0][-1], "./new file.py")
+
+    def test_clean_untracked_file_is_accepted(self) -> None:
+        tracked = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=0, stdout="", stderr=""
+        )
+        untracked = subprocess.CompletedProcess(
+            args=["git", "ls-files"], returncode=0, stdout=b"new file.py\0", stderr=b""
+        )
+        clean = subprocess.CompletedProcess(
+            args=["git", "diff"],
+            returncode=1,
+            stdout="",
+            stderr="warning: LF will be replaced by CRLF",
+        )
+        with patch(
+            "proof.cli.subprocess.run", side_effect=[tracked, untracked, clean]
+        ) as run:
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(run.call_count, 3)
+        self.assertTrue(
+            all(call.args[0][0:2] != ["git", "add"] for call in run.call_args_list)
+        )
+
+    def test_untracked_file_check_timeout_is_reported(self) -> None:
+        tracked = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=0, stdout="", stderr=""
+        )
+        untracked = subprocess.CompletedProcess(
+            args=["git", "ls-files"], returncode=0, stdout=b"slow.txt\0", stderr=b""
+        )
+        timeout = subprocess.TimeoutExpired(cmd=["git", "diff"], timeout=30)
+        with patch(
+            "proof.cli.subprocess.run", side_effect=[tracked, untracked, timeout]
+        ):
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+
+    def test_untracked_file_enumeration_timeout_is_reported(self) -> None:
+        tracked = subprocess.CompletedProcess(args=["git", "diff"], returncode=0, stdout="", stderr="")
+        timeout = subprocess.TimeoutExpired(cmd=["git", "ls-files", "--others"], timeout=30)
+        with patch("proof.cli.subprocess.run", side_effect=[tracked, timeout]):
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+
+
+@unittest.skipUnless(shutil.which("git"), "Git is required for integration tests")
+class UntrackedGitIntegrationTests(unittest.TestCase):
+    def create_repository(self, directory: str) -> Path:
+        root = Path(directory)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        (root / "tracked.txt").write_text("baseline\n", encoding="utf-8")
+        subprocess.run(
+            [
+                "git", "-c", "user.name=PROOF Tests",
+                "-c", "user.email=proof-tests@example.invalid",
+                "add", "tracked.txt",
+            ],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            [
+                "git", "-c", "user.name=PROOF Tests",
+                "-c", "user.email=proof-tests@example.invalid",
+                "commit", "-q", "-m", "initial",
+            ],
+            cwd=root,
+            check=True,
+        )
+        return root
+
+    def test_untracked_whitespace_is_detected_without_staging(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / "new file.py").write_bytes(b"value = 1  \n")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "failed")
+            staged = subprocess.run(
+                ["git", "diff", "--cached", "--name-only"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(staged.stdout, "")
+
+    def test_binary_untracked_file_is_not_misclassified_as_whitespace(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / "payload.bin").write_bytes(b"\x00\x01\x02\x03")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "passed")
+
+    def test_clean_untracked_file_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / "new file.py").write_bytes(b"value = 1\n")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "passed")
+
+    def test_ignored_files_are_not_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / ".gitignore").write_text("ignored.txt\n", encoding="utf-8")
+            subprocess.run(["git", "add", ".gitignore"], cwd=root, check=True)
+            subprocess.run(
+                [
+                    "git", "-c", "user.name=PROOF Tests",
+                    "-c", "user.email=proof-tests@example.invalid",
+                    "commit", "-q", "-m", "ignore generated file",
+                ],
+                cwd=root,
+                check=True,
+            )
+            (root / "ignored.txt").write_bytes(b"generated  \n")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "passed")
 
 
 class JsonReportTests(unittest.TestCase):
