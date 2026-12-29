@@ -1,0 +1,11 @@
+version = 1
+
+[[checks]]
+name = "Java compile"
+run = ["javac", "Main.java"]
+timeout = 60
+
+[[checks]]
+name = "Java execute"
+run = ["java", "Main"]
+timeout = 30
