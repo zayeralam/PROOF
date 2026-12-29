@@ -68,6 +68,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Set up TypeScript
+        run: npm install --global typescript@5.7.3
+
       - name: Install PROOF
         run: python -m pip install --no-deps .
 
