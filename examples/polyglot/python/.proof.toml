@@ -2,5 +2,5 @@ version = 1
 
 [[checks]]
 name = "Python example"
-run = ["python", "main.py"]
+run = ["python", "examples/polyglot/python/main.py"]
 timeout = 30
