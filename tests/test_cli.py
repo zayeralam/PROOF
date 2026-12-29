@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -93,7 +94,7 @@ class RunCommandTests(unittest.TestCase):
         self.assertEqual(result["status"], "passed")
         self.assertEqual(result["exit_code"], 0)
         self.assertEqual(result["kind"], "configured")
-        self.assertEqual(run.call_args.kwargs["stdout"], __import__("sys").stderr)
+        self.assertEqual(run.call_args.kwargs["stdout"], sys.stderr)
         self.assertEqual(run.call_args.kwargs["stderr"], __import__("sys").stderr)
 
     def test_nonzero_exit_is_reported_as_failure(self) -> None:
