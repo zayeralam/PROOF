@@ -17,6 +17,7 @@ from proof.cli import (
     command_check,
     load_config,
     run_command,
+    run_git_whitespace_check,
 )
 
 
@@ -114,6 +115,21 @@ class RunCommandTests(unittest.TestCase):
         self.assertEqual(result["status"], "timed_out")
         self.assertIsNone(result["exit_code"])
         self.assertEqual(result["timeout_seconds"], 1)
+
+
+
+class BuiltinCheckTests(unittest.TestCase):
+    def test_git_timeout_is_reported_as_timed_out(self) -> None:
+        error = subprocess.TimeoutExpired(
+            cmd=["git", "diff", "--check", "HEAD"],
+            timeout=30,
+        )
+        with patch("proof.cli.subprocess.run", side_effect=error):
+            result = run_git_whitespace_check(Path.cwd(), "json")
+
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+        self.assertEqual(result["timeout_seconds"], 30)
 
 
 class JsonReportTests(unittest.TestCase):
