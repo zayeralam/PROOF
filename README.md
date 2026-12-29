@@ -157,7 +157,7 @@ Roadmap items are plans, not shipped capabilities.
 
 ## Current boundaries
 
-Today PROOF provides a Git whitespace check for tracked staged and unstaged changes, ordered TOML-configured commands, per-command timeouts and a cross-platform CI workflow.
+Today PROOF provides a Git whitespace check for tracked staged and unstaged changes, ordered TOML-configured commands, per-command timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
 
 It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Untracked files are not currently included in the whitespace check.
 
