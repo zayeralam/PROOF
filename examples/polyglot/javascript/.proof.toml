@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = "JavaScript example"
+run = ["node", "main.js"]
+timeout = 30
