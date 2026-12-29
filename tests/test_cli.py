@@ -377,5 +377,31 @@ class JsonReportTests(unittest.TestCase):
         self.assertIn("version = 1", report["error"])
 
 
+class StrictConfigValidationTests(unittest.TestCase):
+    def write_config(self, content: str) -> Path:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / ".proof.toml"
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_version_must_be_integer_one_not_boolean_or_float(self) -> None:
+        for invalid_version in ("true", "1.0"):
+            with self.subTest(version=invalid_version):
+                path = self.write_config(f"version = {invalid_version}\n")
+                with self.assertRaisesRegex(ProofError, "integer version = 1"):
+                    load_config(path)
+
+    def test_rejects_null_bytes_in_command_arguments(self) -> None:
+        path = self.write_config(
+            'version = 1\n'
+            '[[checks]]\n'
+            'name = "invalid argument"\n'
+            'run = ["python", "bad\\u0000arg"]\n'
+        )
+        with self.assertRaisesRegex(ProofError, "non-empty string array"):
+            load_config(path)
+
+
 if __name__ == "__main__":
     unittest.main()

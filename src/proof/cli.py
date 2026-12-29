@@ -49,8 +49,9 @@ def load_config(path: Path) -> list[dict[str, Any]]:
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ProofError(f"Cannot read {path}: {exc}") from exc
 
-    if data.get("version") != 1:
-        raise ProofError(f"{path} must declare version = 1.")
+    version = data.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != 1:
+        raise ProofError(f"{path} must declare integer version = 1.")
 
     checks = data.get("checks", [])
     if not isinstance(checks, list):
@@ -74,7 +75,10 @@ def load_config(path: Path) -> list[dict[str, Any]]:
         if (
             not isinstance(command, list)
             or not command
-            or any(not isinstance(part, str) or not part for part in command)
+            or any(
+                not isinstance(part, str) or not part or "\x00" in part
+                for part in command
+            )
         ):
             raise ProofError(f"Check '{name}' run must be a non-empty string array.")
         if isinstance(timeout, bool) or not isinstance(timeout, int):
