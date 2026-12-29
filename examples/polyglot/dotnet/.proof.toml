@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = ".NET example"
+run = ["dotnet", "run", "--project", "ProofExample.csproj", "--configuration", "Release"]
+timeout = 180
