@@ -126,7 +126,7 @@ proof check --config config/proof.toml
 
 ## CI integration
 
-The repository CI workflow tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and Windows.
+The repository CI workflow tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and Windows. A separate Ubuntu job compiles and runs native smoke fixtures for Rust, Go, Java, JavaScript, TypeScript and C++.
 
 Use the same command in your own workflow:
 
