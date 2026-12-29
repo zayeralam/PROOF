@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "proof-cli"
 version = "0.1.0"
-description = "A tiny, local-first verification runner for software repositories."
+description = "Local-first repository verification orchestration with versioned machine-readable reports."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "PROOF contributors" }]
+keywords = ["repository-verification", "developer-tools", "continuous-integration", "testing", "cli"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",

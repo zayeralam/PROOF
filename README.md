@@ -143,13 +143,21 @@ Use the same command in your workflow:
 | `1` | A check failed, timed out or could not start. |
 | `2` | The repository or configuration is invalid. |
 
+## Machine-readable reports
+
+Use `proof check --format json` to emit one JSON document on standard output. Configured command output is sent to standard error in this mode, so it cannot corrupt the report stream. The report includes a schema version, repository path, overall status, aggregate counts, notices, and an ordered result for each executed check. If no project checks are configured, a notice makes clear that only the built-in Git whitespace check ran.
+
+Each check result records its name, kind (`builtin` or `configured`), argument-vector command, status (`passed`, `failed`, or `timed_out`), exit code, elapsed milliseconds, timeout, and an optional error message. Invalid repository/configuration input returns exit code `2` and a JSON error object.
+
+The report schema is currently version `1`; consumers should check `schema_version` before interpreting fields. The published [JSON Schema](docs/schemas/report-v1.schema.json) defines both successful reports and invalid-invocation responses. Timing values are observational and are not deterministic.
+
 ## Roadmap
 
 PROOF is an early foundation. Planned work:
 
 - [ ] Detect project ecosystems and suggest checks—never execute guessed commands.
 - [ ] Include untracked files in change validation.
-- [ ] Emit structured results for editors and CI.
+- [x] Emit structured results for editors and CI (JSON schema v1).
 - [ ] Add transparent, opt-in dependency and supply-chain signals.
 - [ ] Publish GitHub annotations and pull-request summaries.
 
@@ -157,7 +165,7 @@ Roadmap items are plans, not shipped capabilities.
 
 ## Current boundaries
 
-Today PROOF provides a Git whitespace check for tracked staged and unstaged changes, ordered TOML-configured commands, per-command timeouts and a cross-platform CI workflow.
+Today PROOF provides a Git whitespace check for tracked staged and unstaged changes, ordered TOML-configured commands, per-command timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
 
 It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Untracked files are not currently included in the whitespace check.
 

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -12,6 +14,8 @@ from typing import Any
 DEFAULT_CONFIG = ".proof.toml"
 DEFAULT_TIMEOUT = 120
 MAX_TIMEOUT = 3600
+GIT_CHECK_TIMEOUT = 30
+REPORT_SCHEMA_VERSION = 1
 
 
 class ProofError(Exception):
@@ -85,10 +89,42 @@ def load_config(path: Path) -> list[dict[str, Any]]:
     return validated
 
 
-def run_command(name: str, command: list[str], cwd: Path, timeout: int) -> bool:
-    """Run one explicitly configured command without invoking a shell."""
-    print(f"\n[ RUN ] {name}: {' '.join(command)}", flush=True)
+def make_check_result(
+    *,
+    name: str,
+    kind: str,
+    command: list[str],
+    status: str,
+    exit_code: int | None,
+    duration_ms: int,
+    timeout_seconds: int,
+    error: str | None = None,
+) -> dict[str, Any]:
+    """Build one versioned-report-compatible check result."""
+    return {
+        "name": name,
+        "kind": kind,
+        "command": command,
+        "status": status,
+        "exit_code": exit_code,
+        "duration_ms": duration_ms,
+        "timeout_seconds": timeout_seconds,
+        "error": error,
+    }
 
+
+def run_command(
+    name: str,
+    command: list[str],
+    cwd: Path,
+    timeout: int,
+    output_format: str = "text",
+) -> dict[str, Any]:
+    """Run one explicitly configured command without invoking a shell."""
+    if output_format == "text":
+        print(f"\n[ RUN ] {name}: {' '.join(command)}", flush=True)
+
+    started = time.monotonic()
     try:
         result = subprocess.run(
             command,
@@ -96,50 +132,164 @@ def run_command(name: str, command: list[str], cwd: Path, timeout: int) -> bool:
             check=False,
             text=True,
             timeout=timeout,
+            stdout=None if output_format == "text" else sys.stderr,
+            stderr=None if output_format == "text" else sys.stderr,
         )
     except subprocess.TimeoutExpired:
-        print(f"[FAIL ] {name}: timed out after {timeout}s", file=sys.stderr)
-        return False
+        duration_ms = round((time.monotonic() - started) * 1000)
+        error = f"timed out after {timeout}s"
+        if output_format == "text":
+            print(f"[FAIL ] {name}: {error}", file=sys.stderr)
+        return make_check_result(
+            name=name,
+            kind="configured",
+            command=command,
+            status="timed_out",
+            exit_code=None,
+            duration_ms=duration_ms,
+            timeout_seconds=timeout,
+            error=error,
+        )
     except OSError as exc:
-        print(f"[FAIL ] {name}: could not start command: {exc}", file=sys.stderr)
-        return False
+        duration_ms = round((time.monotonic() - started) * 1000)
+        error = f"could not start command: {exc}"
+        if output_format == "text":
+            print(f"[FAIL ] {name}: {error}", file=sys.stderr)
+        return make_check_result(
+            name=name,
+            kind="configured",
+            command=command,
+            status="failed",
+            exit_code=None,
+            duration_ms=duration_ms,
+            timeout_seconds=timeout,
+            error=error,
+        )
 
+    duration_ms = round((time.monotonic() - started) * 1000)
     if result.returncode == 0:
-        print(f"[ PASS ] {name}")
-        return True
+        if output_format == "text":
+            print(f"[ PASS ] {name}")
+        return make_check_result(
+            name=name,
+            kind="configured",
+            command=command,
+            status="passed",
+            exit_code=0,
+            duration_ms=duration_ms,
+            timeout_seconds=timeout,
+        )
 
-    print(f"[FAIL ] {name}: exited with status {result.returncode}", file=sys.stderr)
-    return False
+    error = f"exited with status {result.returncode}"
+    if output_format == "text":
+        print(f"[FAIL ] {name}: {error}", file=sys.stderr)
+    return make_check_result(
+        name=name,
+        kind="configured",
+        command=command,
+        status="failed",
+        exit_code=result.returncode,
+        duration_ms=duration_ms,
+        timeout_seconds=timeout,
+        error=error,
+    )
 
 
-def run_git_whitespace_check(root: Path) -> bool:
+def run_git_whitespace_check(
+    root: Path,
+    output_format: str = "text",
+) -> dict[str, Any]:
     """Reject whitespace errors in staged and unstaged tracked changes."""
-    print("\n[ RUN ] git diff --check HEAD", flush=True)
+    command = ["git", "diff", "--check", "HEAD"]
+    if output_format == "text":
+        print("\n[ RUN ] git diff --check HEAD", flush=True)
 
+    started = time.monotonic()
     try:
         result = subprocess.run(
-            ["git", "diff", "--check", "HEAD"],
+            command,
             cwd=root,
             check=False,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=GIT_CHECK_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        duration_ms = round((time.monotonic() - started) * 1000)
+        error = f"timed out after {GIT_CHECK_TIMEOUT}s"
+        if output_format == "text":
+            print(f"[FAIL ] Git whitespace check: {error}", file=sys.stderr)
+        return make_check_result(
+            name="Git whitespace check",
+            kind="builtin",
+            command=command,
+            status="timed_out",
+            exit_code=None,
+            duration_ms=duration_ms,
+            timeout_seconds=GIT_CHECK_TIMEOUT,
+            error=error,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        print(f"[FAIL ] Git whitespace check could not run: {exc}", file=sys.stderr)
-        return False
+        duration_ms = round((time.monotonic() - started) * 1000)
+        error = f"Git whitespace check could not run: {exc}"
+        if output_format == "text":
+            print(f"[FAIL ] {error}", file=sys.stderr)
+        return make_check_result(
+            name="Git whitespace check",
+            kind="builtin",
+            command=command,
+            status="failed",
+            exit_code=None,
+            duration_ms=duration_ms,
+            timeout_seconds=GIT_CHECK_TIMEOUT,
+            error=error,
+        )
 
-    if result.stdout:
-        print(result.stdout, end="")
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr)
-
+    duration_ms = round((time.monotonic() - started) * 1000)
+    diagnostics = "".join(part for part in (result.stdout, result.stderr) if part)
     if result.returncode == 0:
-        print("[ PASS ] Git whitespace check")
-        return True
+        if output_format == "text":
+            print("[ PASS ] Git whitespace check")
+        return make_check_result(
+            name="Git whitespace check",
+            kind="builtin",
+            command=command,
+            status="passed",
+            exit_code=0,
+            duration_ms=duration_ms,
+            timeout_seconds=GIT_CHECK_TIMEOUT,
+        )
 
-    print("[FAIL ] Git whitespace check", file=sys.stderr)
-    return False
+    if output_format == "text" and diagnostics:
+        print(diagnostics, end="", file=sys.stderr)
+    error = "Git reported whitespace errors."
+    return make_check_result(
+        name="Git whitespace check",
+        kind="builtin",
+        command=command,
+        status="failed",
+        exit_code=result.returncode,
+        duration_ms=duration_ms,
+        timeout_seconds=GIT_CHECK_TIMEOUT,
+        error=error,
+    )
+
+
+def emit_json_report(report: dict[str, Any]) -> None:
+    """Write a single machine-readable JSON document to standard output."""
+    print(json.dumps(report, indent=2, sort_keys=True))
+
+
+def emit_error_report(error: str) -> None:
+    """Write a machine-readable error report for invalid invocations."""
+    emit_json_report(
+        {
+            "schema_version": REPORT_SCHEMA_VERSION,
+            "tool": "proof",
+            "status": "invalid",
+            "error": error,
+        }
+    )
 
 
 def command_init(root: Path) -> int:
@@ -169,17 +319,26 @@ version = 1
     return 0
 
 
-def command_check(root: Path, config_argument: str | None) -> int:
+def command_check(
+    root: Path,
+    config_argument: str | None,
+    output_format: str = "text",
+) -> int:
     """Run built-in and repository-configured checks."""
-    config_path = (root / config_argument).resolve() if config_argument else root / DEFAULT_CONFIG
+    config_path = (
+        (root / config_argument).resolve() if config_argument else root / DEFAULT_CONFIG
+    )
 
     try:
         checks = load_config(config_path)
     except ProofError as exc:
-        print(f"PROOF: {exc}", file=sys.stderr)
+        if output_format == "json":
+            emit_error_report(str(exc))
+        else:
+            print(f"PROOF: {exc}", file=sys.stderr)
         return 2
 
-    results = [run_git_whitespace_check(root)]
+    results = [run_git_whitespace_check(root, output_format)]
     for check in checks:
         results.append(
             run_command(
@@ -187,14 +346,40 @@ def command_check(root: Path, config_argument: str | None) -> int:
                 check["run"],
                 root,
                 check["timeout"],
+                output_format,
             )
         )
 
-    passed = sum(results)
+    passed = sum(result["status"] == "passed" for result in results)
     failed = len(results) - passed
-    print(f"\nPROOF: {passed} passed, {failed} failed.")
-    if not checks:
-        print(f"No project checks configured. Add checks to {DEFAULT_CONFIG}.")
+    overall_status = "passed" if failed == 0 else "failed"
+
+    if output_format == "json":
+        emit_json_report(
+            {
+                "schema_version": REPORT_SCHEMA_VERSION,
+                "tool": "proof",
+                "repository": str(root),
+                "status": overall_status,
+                "summary": {
+                    "passed": passed,
+                    "failed": failed,
+                    "total": len(results),
+                },
+                "notices": (
+                    []
+                    if checks
+                    else [
+                        "No project checks configured; only the built-in Git whitespace check ran."
+                    ]
+                ),
+                "checks": results,
+            }
+        )
+    else:
+        print(f"\nPROOF: {passed} passed, {failed} failed.")
+        if not checks:
+            print(f"No project checks configured. Add checks to {DEFAULT_CONFIG}.")
 
     return 0 if failed == 0 else 1
 
@@ -213,6 +398,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--config",
         help=f"configuration file relative to the repository root (default: {DEFAULT_CONFIG})",
     )
+    check_parser.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="output format (default: text)",
+    )
     return parser
 
 
@@ -223,13 +414,16 @@ def main() -> int:
     try:
         root = repository_root()
     except ProofError as exc:
-        print(f"PROOF: {exc}", file=sys.stderr)
+        if args.command == "check" and args.format == "json":
+            emit_error_report(str(exc))
+        else:
+            print(f"PROOF: {exc}", file=sys.stderr)
         return 2
 
     if args.command == "init":
         return command_init(root)
     if args.command == "check":
-        return command_check(root, args.config)
+        return command_check(root, args.config, args.format)
 
     parser.error("unknown command")
     return 2
