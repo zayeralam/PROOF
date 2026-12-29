@@ -99,7 +99,7 @@ proof check
                                   PASS / FAIL
 ```
 
-PROOF runs `git diff --check HEAD`, then executes configured checks in their listed order. Each command has an explicit timeout.
+PROOF checks tracked changes with `git diff --check HEAD`, enumerates non-ignored untracked files, and checks each untracked file without staging it. It then executes configured checks in their listed order. Git operations and configured commands have bounded timeouts.
 
 ## Configuration
 
@@ -156,7 +156,7 @@ The report schema is currently version `1`; consumers should check `schema_versi
 PROOF is an early foundation. Planned work:
 
 - [ ] Detect project ecosystems and suggest checks—never execute guessed commands.
-- [ ] Include untracked files in change validation.
+- [x] Include non-ignored untracked files in whitespace validation without modifying the Git index.
 - [x] Emit structured results for editors and CI (JSON schema v1).
 - [ ] Add transparent, opt-in dependency and supply-chain signals.
 - [ ] Publish GitHub annotations and pull-request summaries.
@@ -165,9 +165,9 @@ Roadmap items are plans, not shipped capabilities.
 
 ## Current boundaries
 
-Today PROOF provides a Git whitespace check for tracked staged and unstaged changes, ordered TOML-configured commands, per-command timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
+Today PROOF provides Git whitespace validation for tracked staged/unstaged changes and non-ignored untracked files, ordered TOML-configured commands, bounded execution timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
 
-It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Untracked files are not currently included in the whitespace check.
+It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Ignored files are intentionally excluded from untracked-file validation. PROOF does not inspect program semantics, certify correctness, or guarantee security.
 
 ## Development
 
