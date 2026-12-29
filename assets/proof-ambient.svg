@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" role="img" aria-labelledby="title desc">
+  <title id="title">PROOF — calm, repeatable repository verification</title>
+  <desc id="desc">A quiet, animated verification motif with a softly moving signal, orbiting checkpoints, and a central PROOF mark.</desc>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    .panel { fill: #f3f2ed; }
+    .hairline { stroke: #d9ddd4; stroke-width: 1; }
+    .ink { fill: #28332c; }
+    .muted { fill: #7c887e; }
+    .sage { fill: #78927d; }
+    .soft { fill: #dce5da; }
+    .ring { fill: none; stroke: #b8c8b8; stroke-width: 1.2; stroke-dasharray: 3 9; transform-origin: 560px 142px; animation: orbit 38s linear infinite; }
+    .ring-inner { fill: none; stroke: #d0d9ce; stroke-width: 1; }
+    .node { fill: #f3f2ed; stroke: #8ba18b; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: breathe 5.5s ease-in-out infinite; }
+    .node:nth-of-type(2) { animation-delay: -1.7s; }
+    .node:nth-of-type(3) { animation-delay: -3.4s; }
+    .signal { fill: none; stroke: #8ba18b; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 5 12; animation: signal 12s ease-in-out infinite; }
+    .core { fill: #e5ebe1; stroke: #91a58f; stroke-width: 1.4; transform-box: fill-box; transform-origin: center; animation: core 7s ease-in-out infinite; }
+    .spark { fill: #78927d; animation: twinkle 4.8s ease-in-out infinite; }
+    .hover-note { opacity: .72; transition: opacity .7s ease; }
+    svg:hover .core { transform: scale(1.055); }
+    svg:hover .ring { animation-duration: 70s; stroke: #91a58f; }
+    svg:hover .signal { animation-duration: 18s; stroke: #6f8d74; }
+    svg:hover .node { animation-duration: 8s; }
+    svg:hover .hover-note { opacity: 1; }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes breathe { 0%,100% { transform: scale(.92); opacity: .72; } 50% { transform: scale(1.12); opacity: 1; } }
+    @keyframes signal { 0%,100% { stroke-dashoffset: 0; opacity: .5; } 50% { stroke-dashoffset: -52; opacity: .95; } }
+    @keyframes core { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+    @keyframes twinkle { 0%,100% { opacity: .28; } 50% { opacity: .9; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+  <rect class="panel" x="1" y="1" width="1118" height="298" rx="22"/>
+  <rect x="1" y="1" width="1118" height="298" rx="22" fill="none" stroke="#e1e2da"/>
+  <path class="hairline" d="M40 234H1080"/>
+  <g opacity=".45">
+    <path class="hairline" d="M40 54H1080M40 174H1080"/>
+    <path class="hairline" d="M240 24V216M880 24V216"/>
+  </g>
+  <g>
+    <circle class="ring" cx="560" cy="142" r="92"/>
+    <circle class="ring-inner" cx="560" cy="142" r="66"/>
+    <path class="signal" d="M360 142C420 142 435 142 468 142S505 112 530 112 555 172 580 172 610 142 652 142H760"/>
+    <circle class="node" cx="468" cy="142" r="5"/>
+    <circle class="node" cx="530" cy="112" r="5"/>
+    <circle class="node" cx="580" cy="172" r="5"/>
+    <circle class="node" cx="652" cy="142" r="5"/>
+    <circle class="core" cx="560" cy="142" r="34"/>
+    <circle cx="560" cy="142" r="24" fill="#f3f2ed"/>
+    <path d="M548 142l8 8 17-19" fill="none" stroke="#617d66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="spark" cx="475" cy="70" r="2.5"/>
+    <circle class="spark" cx="645" cy="213" r="2.5" style="animation-delay:-2.2s"/>
+  </g>
+  <g class="ink" text-anchor="middle">
+    <text x="560" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="4" class="muted">LOCAL-FIRST · EXPLICIT · REPEATABLE</text>
+    <text x="560" y="260" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" letter-spacing="5">PROOF</text>
+    <text x="560" y="281" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" class="muted">One command. Every declared check.</text>
+  </g>
+  <g class="hover-note" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="#829084">
+    <text x="72" y="112">INPUT</text><text x="72" y="130" fill="#39483d">REPOSITORY</text>
+    <text x="1048" y="112" text-anchor="end">OUTPUT</text><text x="1048" y="130" text-anchor="end" fill="#39483d">PASS / FAIL</text>
+  </g>
+</svg>
