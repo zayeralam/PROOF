@@ -13,7 +13,8 @@
         "repository",
         "status",
         "summary",
-        "checks"
+        "checks",
+        "notices"
       ],
       "properties": {
         "schema_version": {
@@ -27,12 +28,19 @@
           "minLength": 1
         },
         "status": {
-          "enum": ["passed", "failed"]
+          "enum": [
+            "passed",
+            "failed"
+          ]
         },
         "summary": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["passed", "failed", "total"],
+          "required": [
+            "passed",
+            "failed",
+            "total"
+          ],
           "properties": {
             "passed": {
               "type": "integer",
@@ -54,6 +62,12 @@
           "items": {
             "$ref": "#/$defs/check"
           }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -61,7 +75,12 @@
       "title": "Invalid invocation",
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema_version", "tool", "status", "error"],
+      "required": [
+        "schema_version",
+        "tool",
+        "status",
+        "error"
+      ],
       "properties": {
         "schema_version": {
           "const": 1
@@ -99,7 +118,10 @@
           "minLength": 1
         },
         "kind": {
-          "enum": ["builtin", "configured"]
+          "enum": [
+            "builtin",
+            "configured"
+          ]
         },
         "command": {
           "type": "array",
@@ -110,10 +132,17 @@
           }
         },
         "status": {
-          "enum": ["passed", "failed", "timed_out"]
+          "enum": [
+            "passed",
+            "failed",
+            "timed_out"
+          ]
         },
         "exit_code": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "duration_ms": {
           "type": "integer",
@@ -124,7 +153,10 @@
           "minimum": 1
         },
         "error": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     }
