@@ -2,10 +2,10 @@ version = 1
 
 [[checks]]
 name = "Java compile"
-run = ["javac", "Main.java"]
+run = ["javac", "-d", ".build/java", "examples/polyglot/java/Main.java"]
 timeout = 60
 
 [[checks]]
 name = "Java execute"
-run = ["java", "Main"]
+run = ["java", "-cp", ".build/java", "Main"]
 timeout = 30
