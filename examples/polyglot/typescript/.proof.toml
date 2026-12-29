@@ -1,0 +1,11 @@
+version = 1
+
+[[checks]]
+name = "TypeScript compile"
+run = ["tsc", "--strict", "--target", "ES2022", "--module", "commonjs", "main.ts", "--outDir", "dist"]
+timeout = 60
+
+[[checks]]
+name = "TypeScript execute"
+run = ["node", "dist/main.js"]
+timeout = 30
