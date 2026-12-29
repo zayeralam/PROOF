@@ -145,7 +145,7 @@ Use the same command in your workflow:
 
 ## Machine-readable reports
 
-Use `proof check --format json` to emit one JSON document on standard output. Configured command output is sent to standard error in this mode, so it cannot corrupt the report stream. The report includes a schema version, repository path, overall status, aggregate counts, and an ordered result for each executed check.
+Use `proof check --format json` to emit one JSON document on standard output. Configured command output is sent to standard error in this mode, so it cannot corrupt the report stream. The report includes a schema version, repository path, overall status, aggregate counts, notices, and an ordered result for each executed check. If no project checks are configured, a notice makes clear that only the built-in Git whitespace check ran.
 
 Each check result records its name, kind (`builtin` or `configured`), argument-vector command, status (`passed`, `failed`, or `timed_out`), exit code, elapsed milliseconds, timeout, and an optional error message. Invalid repository/configuration input returns exit code `2` and a JSON error object.
 
