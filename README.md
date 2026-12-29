@@ -33,7 +33,7 @@ It orchestrates existing tools; it does not replace them, invent checks, or clai
 
 | Design principle | What it means |
 | --- | --- |
-| **Explicit execution** | Every project check is declared in \`.proof.toml\`. |
+| **Explicit execution** | Every project check is declared in `.proof.toml`. |
 | **Deterministic ordering** | Configured checks run in declaration order from the repository root. |
 | **No shell interpolation** | Commands are argument arrays, not shell strings. |
 | **Bounded execution** | Git validation and configured checks have timeouts. |
@@ -46,22 +46,22 @@ It orchestrates existing tools; it does not replace them, invent checks, or clai
 
 Install PROOF:
 
-\`\`\`bash
+```bash
 git clone https://github.com/zayeralam/PROOF.git
 cd PROOF
 python -m pip install .
-\`\`\`
+```
 
 Move to the Git repository you want to verify:
 
-\`\`\`bash
+```bash
 cd path/to/your-project
 proof init
-\`\`\`
+```
 
-Edit the generated \`.proof.toml\`:
+Edit the generated `.proof.toml`:
 
-\`\`\`toml
+```toml
 version = 1
 
 [[checks]]
@@ -73,17 +73,17 @@ timeout = 120
 name = "lint"
 run = ["ruff", "check", "."]
 timeout = 60
-\`\`\`
+```
 
 Run the verification:
 
-\`\`\`bash
+```bash
 proof check
-\`\`\`
+```
 
 ## How it works
 
-\`\`\`text
+```text
                    GIT REPOSITORY
                          |
                          v
@@ -100,27 +100,27 @@ proof check
                          |
                          v
                     PASS / FAIL
-\`\`\`
+```
 
-The built-in check runs \`git diff --check HEAD\` for tracked changes, then enumerates non-ignored untracked files and checks them without staging or modifying the Git index. Configured checks run afterward, in order.
+The built-in check runs `git diff --check HEAD` for tracked changes, then enumerates non-ignored untracked files and checks them without staging or modifying the Git index. Configured checks run afterward, in order.
 
 ## Configuration
 
-The default configuration file is \`.proof.toml\`.
+The default configuration file is `.proof.toml`.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| \`version\` | Yes | Must be \`1\`. |
-| \`checks\` | No | Ordered array of check tables. |
-| \`checks[].name\` | Yes | Unique, non-empty check name. |
-| \`checks[].run\` | Yes | Non-empty array of command arguments. |
-| \`checks[].timeout\` | No | Seconds; defaults to \`120\`, maximum \`3600\`. |
+| `version` | Yes | Must be `1`. |
+| `checks` | No | Ordered array of check tables. |
+| `checks[].name` | Yes | Unique, non-empty check name. |
+| `checks[].run` | Yes | Non-empty array of command arguments. |
+| `checks[].timeout` | No | Seconds; defaults to `120`, maximum `3600`. |
 
 Use a different configuration file:
 
-\`\`\`bash
+```bash
 proof check --config config/proof.toml
-\`\`\`
+```
 
 **Execution boundary:** PROOF does not invoke a shell, but configured commands still execute local programs with the current user's permissions. Only run configuration you trust.
 
@@ -130,25 +130,25 @@ The repository CI workflow tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and
 
 Use the same command in your own workflow:
 
-\`\`\`yaml
+```yaml
 - name: Install PROOF
   run: python -m pip install .
 
 - name: Verify repository
   run: proof check
-\`\`\`
+```
 
 ## Machine-readable reports
 
 Run:
 
-\`\`\`bash
+```bash
 proof check --format json
-\`\`\`
+```
 
 The command emits one JSON document on standard output. Configured command output is sent to standard error so it cannot corrupt the report stream.
 
-Schema version \`1\` includes repository path, overall status, aggregate counts, notices and ordered per-check results. Each result records its command, status, exit code, elapsed time, timeout and optional error. The published [JSON Schema](docs/schemas/report-v1.schema.json) defines successful reports and invalid-invocation responses.
+Schema version `1` includes repository path, overall status, aggregate counts, notices and ordered per-check results. Each result records its command, status, exit code, elapsed time, timeout and optional error. The published [JSON Schema](docs/schemas/report-v1.schema.json) defines successful reports and invalid-invocation responses.
 
 If no project checks are configured, the report explicitly states that only the built-in Git validation ran. Timing values are observational, not deterministic.
 
@@ -156,9 +156,9 @@ If no project checks are configured, the report explicitly states that only the 
 
 | Code | Meaning |
 | --- | --- |
-| \`0\` | Every executed check passed. |
-| \`1\` | A check failed, timed out or could not start. |
-| \`2\` | The repository or configuration is invalid. |
+| `0` | Every executed check passed. |
+| `1` | A check failed, timed out or could not start. |
+| `2` | The repository or configuration is invalid. |
 
 ## Roadmap
 
@@ -179,11 +179,11 @@ It does **not** inspect program semantics, infer or run undeclared checks, scan 
 
 ## Development
 
-\`\`\`bash
+```bash
 python -m pip install --no-deps .
 python -m unittest discover -s tests -v
 proof check
-\`\`\`
+```
 
 ## License
 
