@@ -17,7 +17,7 @@ A local-first verification runner that gives a repository one predictable entry 
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8A8F98?style=flat-square" alt="Apache 2.0 license" /></a>
 </p>
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [JSON reports](#machine-readable-reports) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [Language guide](docs/language-neutral-verification.md) · [JSON reports](#machine-readable-reports) · [Roadmap](#roadmap)
 
 <sub>The illustration uses low-motion animation in the README. <a href="https://raw.githubusercontent.com/zayeralam/PROOF/main/assets/proof-ambient.svg">Open the SVG directly</a> for its gentle pointer-hover response. GitHub renders README images as non-interactive images, so hover effects cannot run inside the embedded image.</sub>
 
@@ -169,7 +169,7 @@ PROOF is an early-stage foundation. Planned work is deliberately separated from 
 - [x] Publish structured JSON results with a versioned schema.
 - [ ] Add opt-in, transparent dependency and supply-chain signals.
 - [ ] Publish GitHub annotations and pull-request summaries.
-- [ ] Add ecosystem-specific adapters with explicit, reviewable execution plans.
+- [ ] Design opt-in ecosystem adapters that generate explicit, reviewable execution plans; today, language-specific commands can already be declared directly in `.proof.toml`.
 
 ## Current boundaries
 
