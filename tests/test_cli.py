@@ -138,11 +138,16 @@ class BuiltinCheckTests(unittest.TestCase):
             args=["git", "diff"], returncode=0, stdout="", stderr=""
         )
         untracked = subprocess.CompletedProcess(
-            args=["git", "ls-files"], returncode=0, stdout=b"new file.py\0", stderr=b""
+            args=["git", "ls-files"],
+            returncode=0,
+            stdout=b"new file.py\0",
+            stderr=b"",
         )
         whitespace = subprocess.CompletedProcess(
-            args=["git", "diff"], returncode=3,
-            stdout="new file.py:1: trailing whitespace.\n", stderr=""
+            args=["git", "diff"],
+            returncode=3,
+            stdout="new file.py:1: trailing whitespace.\n",
+            stderr="",
         )
         with patch(
             "proof.cli.subprocess.run", side_effect=[tracked, untracked, whitespace]
@@ -154,11 +159,15 @@ class BuiltinCheckTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[2].args[0][-1], "./new file.py")
 
     def test_clean_untracked_file_is_accepted(self) -> None:
-        tracked = subprocess.CompletedProcess(args=["git", "diff"], returncode=0, stdout="", stderr="")
+        tracked = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=0, stdout="", stderr=""
+        )
         untracked = subprocess.CompletedProcess(
             args=["git", "ls-files"], returncode=0, stdout=b"new file.py\0", stderr=b""
         )
-        clean = subprocess.CompletedProcess(args=["git", "diff"], returncode=1, stdout="", stderr="")
+        clean = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=1, stdout="", stderr=""
+        )
         with patch(
             "proof.cli.subprocess.run", side_effect=[tracked, untracked, clean]
         ) as run:
@@ -222,7 +231,7 @@ class UntrackedGitIntegrationTests(unittest.TestCase):
     def test_untracked_whitespace_is_detected_without_staging(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.create_repository(directory)
-            (root / "new file.py").write_text("value = 1  \n", encoding="utf-8")
+            (root / "new file.py").write_bytes(b"value = 1  \n")
 
             result = run_git_whitespace_check(root, "json")
 
@@ -236,10 +245,19 @@ class UntrackedGitIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(staged.stdout, "")
 
+    def test_binary_untracked_file_is_not_misclassified_as_whitespace(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.create_repository(directory)
+            (root / "payload.bin").write_bytes(b"\x00\x01\x02\x03")
+
+            result = run_git_whitespace_check(root, "json")
+
+            self.assertEqual(result["status"], "passed")
+
     def test_clean_untracked_file_passes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.create_repository(directory)
-            (root / "new file.py").write_text("value = 1\n", encoding="utf-8")
+            (root / "new file.py").write_bytes(b"value = 1\n")
 
             result = run_git_whitespace_check(root, "json")
 
@@ -259,7 +277,7 @@ class UntrackedGitIntegrationTests(unittest.TestCase):
                 cwd=root,
                 check=True,
             )
-            (root / "ignored.txt").write_text("generated  \n", encoding="utf-8")
+            (root / "ignored.txt").write_bytes(b"generated  \n")
 
             result = run_git_whitespace_check(root, "json")
 
