@@ -167,7 +167,7 @@ Roadmap items are plans, not shipped capabilities.
 
 Today PROOF provides Git whitespace validation for tracked staged/unstaged changes and non-ignored untracked files, ordered TOML-configured commands, bounded execution timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
 
-It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Ignored files are intentionally excluded from untracked-file validation. PROOF does not inspect program semantics, certify correctness, or guarantee security.
+It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Git-ignored files are intentionally excluded from untracked-file validation.
 
 ## Development
 
