@@ -366,6 +366,13 @@ def command_check(
                     "failed": failed,
                     "total": len(results),
                 },
+                "notices": (
+                    []
+                    if checks
+                    else [
+                        "No project checks configured; only the built-in Git whitespace check ran."
+                    ]
+                ),
                 "checks": results,
             }
         )
