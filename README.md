@@ -13,11 +13,12 @@ A local-first verification runner that gives a repository one predictable entry 
 <p>
   <a href="https://github.com/zayeralam/PROOF/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/zayeralam/PROOF/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
+  <a href="examples/polyglot/"><img src="https://img.shields.io/badge/polyglot%20examples-8%20languages-78927D?style=flat-square" alt="Runnable examples in eight languages" /></a>
   <img src="https://img.shields.io/badge/runtime%20dependencies-0-78927D?style=flat-square" alt="Zero runtime dependencies" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8A8F98?style=flat-square" alt="Apache 2.0 license" /></a>
 </p>
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [Language guide](docs/language-neutral-verification.md) · [JSON reports](#machine-readable-reports) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [Runnable language examples](examples/polyglot/) · [Language guide](docs/language-neutral-verification.md) · [JSON reports](#machine-readable-reports) · [Roadmap](#roadmap)
 
 <sub>The illustration uses low-motion animation in the README. <a href="https://raw.githubusercontent.com/zayeralam/PROOF/main/assets/proof-ambient.svg">Open the SVG directly</a> for its gentle pointer-hover response. GitHub renders README images as non-interactive images, so hover effects cannot run inside the embedded image.</sub>
 
@@ -126,7 +127,7 @@ proof check --config config/proof.toml
 
 ## CI integration
 
-The repository CI workflow tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and Windows. A separate Ubuntu job compiles and runs native smoke fixtures for Rust, Go, Java, JavaScript, TypeScript and C++.
+The repository CI workflow tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and Windows. A dedicated Ubuntu job runs native smoke tests and verifies committed, runnable example projects in Python, Rust, Go, Java, JavaScript, TypeScript, C++ and C#/.NET. The examples each have their own `.proof.toml` and can be run independently; see [examples/polyglot](examples/polyglot/).
 
 Use the same command in your own workflow:
 
@@ -137,6 +138,31 @@ Use the same command in your own workflow:
 - name: Verify repository
   run: proof check
 ```
+
+## Runnable polyglot examples
+
+PROOF's CLI is implemented in Python. Its language-neutral command runner can orchestrate existing compilers and runtimes without embedding them or pretending to perform native static analysis.
+
+The repository includes eight small, real projects with their own explicit configurations:
+
+| Language | Example |
+| --- | --- |
+| Python | [Run with PROOF](examples/polyglot/python/) |
+| Rust | [Run with PROOF](examples/polyglot/rust/) |
+| Go | [Run with PROOF](examples/polyglot/go/) |
+| Java | [Run with PROOF](examples/polyglot/java/) |
+| JavaScript | [Run with PROOF](examples/polyglot/javascript/) |
+| TypeScript | [Compile and run with PROOF](examples/polyglot/typescript/) |
+| C++ | [Compile and run with PROOF](examples/polyglot/cpp/) |
+| C# / .NET | [Build and run with PROOF](examples/polyglot/dotnet/) |
+
+Run any example from the repository root after installing its required toolchain:
+
+```bash
+proof check --config examples/polyglot/rust/.proof.toml
+```
+
+These are executable smoke examples, not language parsers, automatic ecosystem detection, security scanners or correctness proofs. See the [polyglot example guide](examples/polyglot/README.md) for prerequisites and details.
 
 ## Machine-readable reports
 
