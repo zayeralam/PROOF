@@ -149,7 +149,7 @@ Use `proof check --format json` to emit one JSON document on standard output. Co
 
 Each check result records its name, kind (`builtin` or `configured`), argument-vector command, status (`passed`, `failed`, or `timed_out`), exit code, elapsed milliseconds, timeout, and an optional error message. Invalid repository/configuration input returns exit code `2` and a JSON error object.
 
-The report schema is currently version `1`; consumers should check `schema_version` before interpreting fields. Timing values are observational and are not deterministic.
+The report schema is currently version `1`; consumers should check `schema_version` before interpreting fields. The published [JSON Schema](docs/schemas/report-v1.schema.json) defines both successful reports and invalid-invocation responses. Timing values are observational and are not deterministic.
 
 ## Roadmap
 
