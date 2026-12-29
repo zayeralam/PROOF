@@ -166,7 +166,10 @@ class BuiltinCheckTests(unittest.TestCase):
             args=["git", "ls-files"], returncode=0, stdout=b"new file.py\0", stderr=b""
         )
         clean = subprocess.CompletedProcess(
-            args=["git", "diff"], returncode=1, stdout="", stderr=""
+            args=["git", "diff"],
+            returncode=1,
+            stdout="",
+            stderr="warning: LF will be replaced by CRLF",
         )
         with patch(
             "proof.cli.subprocess.run", side_effect=[tracked, untracked, clean]
