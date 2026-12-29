@@ -4,6 +4,12 @@ PROOF does not need a separate runtime adapter for every programming language. I
 
 This is **command orchestration**, not native language analysis. PROOF does not parse source code, infer project type, install toolchains, resolve dependencies, or certify program correctness.
 
+## Runnable reference projects
+
+The repository contains complete, small projects—not just command snippets—for [Python](../examples/polyglot/python/), [Rust](../examples/polyglot/rust/), [Go](../examples/polyglot/go/), [Java](../examples/polyglot/java/), [JavaScript](../examples/polyglot/javascript/), [TypeScript](../examples/polyglot/typescript/), [C++](../examples/polyglot/cpp/) and [C#/.NET](../examples/polyglot/dotnet/). Each project has a dedicated `.proof.toml` that invokes its real toolchain. The [example index](../examples/polyglot/README.md) explains prerequisites and commands.
+
+CI runs every committed example using `proof check --config examples/polyglot/<language>/.proof.toml`. Build outputs are directed to ignored output directories where applicable.
+
 ## Example checks
 
 Copy only the checks that match tools and scripts already defined by your repository. These commands are examples, not universal project defaults.
@@ -78,7 +84,7 @@ A check that does not apply to a repository should not be copied into its config
 
 | Capability | Current status |
 | --- | --- |
-| Run a declared Python, Rust, Go, Java, JavaScript/TypeScript, C/C++, or .NET command | Supported through the generic command runner, if the toolchain is installed |
+| Run a declared Python, Rust, Go, Java, JavaScript/TypeScript, C/C++, or .NET command | Supported through the generic command runner, if the toolchain is installed; runnable examples are maintained in this repository |
 | Parse language syntax or type-check automatically | Not provided |
 | Detect an ecosystem and choose commands automatically | Not provided |
 | Install or update dependencies | Not provided |

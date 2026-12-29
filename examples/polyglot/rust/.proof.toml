@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = "Rust example"
+run = ["cargo", "run", "--quiet", "--manifest-path", "examples/polyglot/rust/Cargo.toml", "--target-dir", ".build/rust"]
+timeout = 180

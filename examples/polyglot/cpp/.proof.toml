@@ -1,0 +1,11 @@
+version = 1
+
+[[checks]]
+name = "C++ compile"
+run = ["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "examples/polyglot/cpp/main.cpp", "-o", ".build/proof-cpp-example"]
+timeout = 120
+
+[[checks]]
+name = "C++ execute"
+run = [".build/proof-cpp-example"]
+timeout = 30

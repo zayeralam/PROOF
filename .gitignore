@@ -7,3 +7,6 @@ dist/
 venv/
 .pytest_cache/
 .coverage
+**/bin/
+**/obj/
+**/*.class

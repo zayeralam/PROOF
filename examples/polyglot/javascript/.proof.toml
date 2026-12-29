@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = "JavaScript example"
+run = ["node", "examples/polyglot/javascript/main.js"]
+timeout = 30

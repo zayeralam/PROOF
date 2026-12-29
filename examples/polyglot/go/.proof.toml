@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = "Go example"
+run = ["go", "run", "examples/polyglot/go/main.go"]
+timeout = 120

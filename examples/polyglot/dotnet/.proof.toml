@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = ".NET example"
+run = ["dotnet", "run", "--project", "examples/polyglot/dotnet/ProofExample.csproj", "--configuration", "Release", "--no-launch-profile"]
+timeout = 180
