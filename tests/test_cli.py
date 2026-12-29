@@ -177,7 +177,36 @@ class JsonReportTests(unittest.TestCase):
         self.assertEqual(report["tool"], "proof")
         self.assertEqual(report["status"], "passed")
         self.assertEqual(report["summary"], {"passed": 2, "failed": 0, "total": 2})
+        self.assertEqual(report["notices"], [])
         self.assertEqual(len(report["checks"]), 2)
+
+    def test_json_report_warns_when_no_project_checks_are_configured(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git_result = {
+                "name": "Git whitespace check",
+                "kind": "builtin",
+                "command": ["git", "diff", "--check", "HEAD"],
+                "status": "passed",
+                "exit_code": 0,
+                "duration_ms": 1,
+                "timeout_seconds": 30,
+                "error": None,
+            }
+            output = StringIO()
+            with (
+                patch("proof.cli.run_git_whitespace_check", return_value=git_result),
+                redirect_stdout(output),
+            ):
+                exit_code = command_check(root, None, "json")
+
+        report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(report["summary"], {"passed": 1, "failed": 0, "total": 1})
+        self.assertEqual(
+            report["notices"],
+            ["No project checks configured; only the built-in Git whitespace check ran."],
+        )
 
     def test_invalid_config_emits_json_error(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
