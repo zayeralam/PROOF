@@ -156,6 +156,34 @@ class NativePolyglotIntegrationTests(unittest.TestCase):
             "PROOF_NODE_OK",
         )
 
+    def test_typescript_project(self) -> None:
+        self.run_project(
+            {
+                "main.ts": (
+                    'const message: string = "PROOF_TYPESCRIPT_OK";\\n'
+                    "console.log(message);\\n"
+                )
+            },
+            [
+                (
+                    "TypeScript compile",
+                    [
+                        "tsc",
+                        "main.ts",
+                        "--target",
+                        "ES2020",
+                        "--module",
+                        "commonjs",
+                        "--outDir",
+                        "dist",
+                    ],
+                ),
+                ("TypeScript execute", ["node", "dist/main.js"]),
+            ],
+            ("tsc", "node"),
+            "PROOF_TYPESCRIPT_OK",
+        )
+
     def test_cpp_project(self) -> None:
         self.run_project(
             {
