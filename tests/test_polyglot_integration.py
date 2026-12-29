@@ -160,8 +160,8 @@ class NativePolyglotIntegrationTests(unittest.TestCase):
         self.run_project(
             {
                 "main.ts": (
-                    'const message: string = "PROOF_TYPESCRIPT_OK";\\n'
-                    "console.log(message);\\n"
+                    'const message: string = "PROOF_TYPESCRIPT_OK";\n'
+                    "console.log(message);\n"
                 )
             },
             [
@@ -189,7 +189,7 @@ class NativePolyglotIntegrationTests(unittest.TestCase):
             {
                 "main.cpp": (
                     "#include <iostream>\n"
-                    "int main() { std::cout << \"PROOF_CPP_OK\\n\"; }\n"
+                    "int main() { std::cout << \"PROOF_CPP_OK\n\"; }\n"
                 )
             },
             [
