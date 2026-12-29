@@ -214,6 +214,21 @@ def run_git_whitespace_check(
             text=True,
             timeout=GIT_CHECK_TIMEOUT,
         )
+    except subprocess.TimeoutExpired:
+        duration_ms = round((time.monotonic() - started) * 1000)
+        error = f"timed out after {GIT_CHECK_TIMEOUT}s"
+        if output_format == "text":
+            print(f"[FAIL ] Git whitespace check: {error}", file=sys.stderr)
+        return make_check_result(
+            name="Git whitespace check",
+            kind="builtin",
+            command=command,
+            status="timed_out",
+            exit_code=None,
+            duration_ms=duration_ms,
+            timeout_seconds=GIT_CHECK_TIMEOUT,
+            error=error,
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         duration_ms = round((time.monotonic() - started) * 1000)
         error = f"Git whitespace check could not run: {exc}"
