@@ -71,6 +71,11 @@ jobs:
       - name: Set up TypeScript
         run: npm install --global typescript@5.7.3
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
       - name: Install PROOF
         run: python -m pip install --no-deps .
 
@@ -78,3 +83,13 @@ jobs:
         env:
           PROOF_POLYGLOT_INTEGRATION: "1"
         run: python -m unittest discover -s tests -p "test_polyglot_integration.py" -v
+
+      - name: Verify committed polyglot example projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          for language in python rust go java javascript typescript cpp dotnet; do
+            echo "::group::PROOF example: ${language}"
+            proof check --config "examples/polyglot/${language}/.proof.toml"
+            echo "::endgroup::"
+          done
