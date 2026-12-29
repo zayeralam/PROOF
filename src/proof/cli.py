@@ -254,10 +254,11 @@ def run_git_whitespace_check(
                 cwd=root, check=False, capture_output=True, text=True,
                 timeout=remaining_timeout(),
             )
-            diagnostic = "".join(part for part in (result.stdout, result.stderr) if part)
-            # --no-index returns 1 for a clean, ordinary difference. Whitespace
-            # diagnostics or any other exit status indicate a failed check.
-            if result.returncode not in (0, 1) or diagnostic:
+            # --no-index returns 1 for an ordinary difference. With --check,
+            # whitespace diagnostics are written to stdout and use a larger
+            # exit status. Git may emit benign autocrlf warnings on stderr.
+            if result.returncode not in (0, 1) or result.stdout:
+                diagnostic = result.stdout or result.stderr
                 if diagnostic:
                     print(diagnostic, end="", file=sys.stderr)
                 return make_check_result(
