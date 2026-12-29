@@ -243,7 +243,7 @@ def run_git_whitespace_check(
         paths = [os.fsdecode(item) for item in untracked.stdout.split(b"\0") if item]
         for path in paths:
             result = subprocess.run(
-                ["git", "diff", "--no-index", "--check", "--", "/dev/null", path],
+                ["git", "diff", "--no-index", "--check", "--", "/dev/null", f"./{path}"],
                 cwd=root, check=False, capture_output=True, text=True,
                 timeout=GIT_CHECK_TIMEOUT,
             )
