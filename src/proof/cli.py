@@ -206,14 +206,21 @@ def run_git_whitespace_check(
         print("\n[ RUN ] Git whitespace check (tracked and untracked)", flush=True)
 
     started = time.monotonic()
+
+    def remaining_timeout() -> float:
+        remaining = GIT_CHECK_TIMEOUT - (time.monotonic() - started)
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(command, GIT_CHECK_TIMEOUT)
+        return remaining
+
     try:
         tracked = subprocess.run(
             command, cwd=root, check=False, capture_output=True,
-            text=True, timeout=GIT_CHECK_TIMEOUT,
+            text=True, timeout=remaining_timeout(),
         )
         if tracked.returncode != 0:
             diagnostic = "".join(part for part in (tracked.stdout, tracked.stderr) if part)
-            if output_format == "text" and diagnostic:
+            if diagnostic:
                 print(diagnostic, end="", file=sys.stderr)
             return make_check_result(
                 name="Git whitespace check", kind="builtin", command=command,
@@ -226,7 +233,7 @@ def run_git_whitespace_check(
         untracked = subprocess.run(
             ["git", "ls-files", "--others", "--exclude-standard", "-z"],
             cwd=root, check=False, capture_output=True,
-            timeout=GIT_CHECK_TIMEOUT,
+            timeout=remaining_timeout(),
         )
         if untracked.returncode != 0:
             detail = untracked.stderr.decode("utf-8", errors="replace").strip()
@@ -245,13 +252,13 @@ def run_git_whitespace_check(
             result = subprocess.run(
                 ["git", "diff", "--no-index", "--check", "--", "/dev/null", f"./{path}"],
                 cwd=root, check=False, capture_output=True, text=True,
-                timeout=GIT_CHECK_TIMEOUT,
+                timeout=remaining_timeout(),
             )
             diagnostic = "".join(part for part in (result.stdout, result.stderr) if part)
             # --no-index returns 1 for a clean, ordinary difference. Whitespace
             # diagnostics or any other exit status indicate a failed check.
             if result.returncode not in (0, 1) or diagnostic:
-                if output_format == "text" and diagnostic:
+                if diagnostic:
                     print(diagnostic, end="", file=sys.stderr)
                 return make_check_result(
                     name="Git whitespace check", kind="builtin", command=command,
