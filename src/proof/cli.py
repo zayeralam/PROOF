@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -199,79 +200,95 @@ def run_git_whitespace_check(
     root: Path,
     output_format: str = "text",
 ) -> dict[str, Any]:
-    """Reject whitespace errors in staged and unstaged tracked changes."""
+    """Reject whitespace errors in tracked and non-ignored untracked files."""
     command = ["git", "diff", "--check", "HEAD"]
     if output_format == "text":
-        print("\n[ RUN ] git diff --check HEAD", flush=True)
+        print("\n[ RUN ] Git whitespace check (tracked and untracked)", flush=True)
 
     started = time.monotonic()
     try:
-        result = subprocess.run(
-            command,
-            cwd=root,
-            check=False,
-            capture_output=True,
-            text=True,
+        tracked = subprocess.run(
+            command, cwd=root, check=False, capture_output=True,
+            text=True, timeout=GIT_CHECK_TIMEOUT,
+        )
+        if tracked.returncode != 0:
+            diagnostic = "".join(part for part in (tracked.stdout, tracked.stderr) if part)
+            if output_format == "text" and diagnostic:
+                print(diagnostic, end="", file=sys.stderr)
+            return make_check_result(
+                name="Git whitespace check", kind="builtin", command=command,
+                status="failed", exit_code=tracked.returncode,
+                duration_ms=round((time.monotonic() - started) * 1000),
+                timeout_seconds=GIT_CHECK_TIMEOUT,
+                error="Git reported whitespace errors in tracked changes.",
+            )
+
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+            cwd=root, check=False, capture_output=True,
             timeout=GIT_CHECK_TIMEOUT,
         )
+        if untracked.returncode != 0:
+            detail = untracked.stderr.decode("utf-8", errors="replace").strip()
+            error = detail or "Git could not enumerate untracked files."
+            if output_format == "text":
+                print(f"[FAIL ] {error}", file=sys.stderr)
+            return make_check_result(
+                name="Git whitespace check", kind="builtin", command=command,
+                status="failed", exit_code=untracked.returncode,
+                duration_ms=round((time.monotonic() - started) * 1000),
+                timeout_seconds=GIT_CHECK_TIMEOUT, error=error,
+            )
+
+        paths = [os.fsdecode(item) for item in untracked.stdout.split(b"\0") if item]
+        for path in paths:
+            result = subprocess.run(
+                ["git", "diff", "--no-index", "--check", "--", "/dev/null", path],
+                cwd=root, check=False, capture_output=True, text=True,
+                timeout=GIT_CHECK_TIMEOUT,
+            )
+            diagnostic = "".join(part for part in (result.stdout, result.stderr) if part)
+            # --no-index returns 1 for a clean, ordinary difference. Whitespace
+            # diagnostics or any other exit status indicate a failed check.
+            if result.returncode not in (0, 1) or diagnostic:
+                if output_format == "text" and diagnostic:
+                    print(diagnostic, end="", file=sys.stderr)
+                return make_check_result(
+                    name="Git whitespace check", kind="builtin", command=command,
+                    status="failed", exit_code=result.returncode,
+                    duration_ms=round((time.monotonic() - started) * 1000),
+                    timeout_seconds=GIT_CHECK_TIMEOUT,
+                    error=f"Git reported a whitespace or diff error in untracked file: {path}",
+                )
+
     except subprocess.TimeoutExpired:
-        duration_ms = round((time.monotonic() - started) * 1000)
         error = f"timed out after {GIT_CHECK_TIMEOUT}s"
         if output_format == "text":
             print(f"[FAIL ] Git whitespace check: {error}", file=sys.stderr)
         return make_check_result(
-            name="Git whitespace check",
-            kind="builtin",
-            command=command,
-            status="timed_out",
-            exit_code=None,
-            duration_ms=duration_ms,
-            timeout_seconds=GIT_CHECK_TIMEOUT,
-            error=error,
+            name="Git whitespace check", kind="builtin", command=command,
+            status="timed_out", exit_code=None,
+            duration_ms=round((time.monotonic() - started) * 1000),
+            timeout_seconds=GIT_CHECK_TIMEOUT, error=error,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        duration_ms = round((time.monotonic() - started) * 1000)
         error = f"Git whitespace check could not run: {exc}"
         if output_format == "text":
             print(f"[FAIL ] {error}", file=sys.stderr)
         return make_check_result(
-            name="Git whitespace check",
-            kind="builtin",
-            command=command,
-            status="failed",
-            exit_code=None,
-            duration_ms=duration_ms,
-            timeout_seconds=GIT_CHECK_TIMEOUT,
-            error=error,
+            name="Git whitespace check", kind="builtin", command=command,
+            status="failed", exit_code=None,
+            duration_ms=round((time.monotonic() - started) * 1000),
+            timeout_seconds=GIT_CHECK_TIMEOUT, error=error,
         )
 
-    duration_ms = round((time.monotonic() - started) * 1000)
-    diagnostics = "".join(part for part in (result.stdout, result.stderr) if part)
-    if result.returncode == 0:
-        if output_format == "text":
-            print("[ PASS ] Git whitespace check")
-        return make_check_result(
-            name="Git whitespace check",
-            kind="builtin",
-            command=command,
-            status="passed",
-            exit_code=0,
-            duration_ms=duration_ms,
-            timeout_seconds=GIT_CHECK_TIMEOUT,
-        )
-
-    if output_format == "text" and diagnostics:
-        print(diagnostics, end="", file=sys.stderr)
-    error = "Git reported whitespace errors."
+    if output_format == "text":
+        print("[ PASS ] Git whitespace check")
     return make_check_result(
-        name="Git whitespace check",
-        kind="builtin",
-        command=command,
-        status="failed",
-        exit_code=result.returncode,
-        duration_ms=duration_ms,
+        name="Git whitespace check", kind="builtin", command=command,
+        status="passed", exit_code=0,
+        duration_ms=round((time.monotonic() - started) * 1000),
         timeout_seconds=GIT_CHECK_TIMEOUT,
-        error=error,
     )
 
 
