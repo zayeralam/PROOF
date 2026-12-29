@@ -8,6 +8,7 @@ They do not claim language-specific static analysis or security scanning.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,10 @@ import unittest
 from pathlib import Path
 
 
+@unittest.skipUnless(
+    os.environ.get("PROOF_POLYGLOT_INTEGRATION") == "1",
+    "native polyglot tests run in the dedicated toolchain CI job",
+)
 class NativePolyglotIntegrationTests(unittest.TestCase):
     def run_project(
         self,
@@ -143,7 +148,7 @@ class NativePolyglotIntegrationTests(unittest.TestCase):
             "PROOF_JAVA_OK",
         )
 
-    def test_typescript_runtime_javascript_project(self) -> None:
+    def test_javascript_project(self) -> None:
         self.run_project(
             {"main.js": 'console.log("PROOF_NODE_OK");\n'},
             [("Node execute", ["node", "main.js"])],
