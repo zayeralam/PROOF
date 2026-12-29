@@ -1,12 +1,22 @@
-"""Tests for PROOF configuration handling."""
+"""Tests for PROOF configuration and verification reporting."""
 
 from __future__ import annotations
 
+import json
+import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
-from proof.cli import ProofError, load_config
+from proof.cli import (
+    ProofError,
+    command_check,
+    load_config,
+    run_command,
+)
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -72,6 +82,98 @@ class LoadConfigTests(unittest.TestCase):
         )
         with self.assertRaises(ProofError):
             load_config(path)
+
+
+class RunCommandTests(unittest.TestCase):
+    def test_json_mode_returns_machine_readable_success(self) -> None:
+        completed = subprocess.CompletedProcess(args=["tool"], returncode=0)
+        with patch("proof.cli.subprocess.run", return_value=completed) as run:
+            result = run_command("unit tests", ["tool"], Path.cwd(), 15, "json")
+
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["exit_code"], 0)
+        self.assertEqual(result["kind"], "configured")
+        self.assertEqual(run.call_args.kwargs["stdout"], __import__("sys").stderr)
+        self.assertEqual(run.call_args.kwargs["stderr"], __import__("sys").stderr)
+
+    def test_nonzero_exit_is_reported_as_failure(self) -> None:
+        completed = subprocess.CompletedProcess(args=["tool"], returncode=7)
+        with patch("proof.cli.subprocess.run", return_value=completed):
+            result = run_command("unit tests", ["tool"], Path.cwd(), 15, "json")
+
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["exit_code"], 7)
+        self.assertEqual(result["error"], "exited with status 7")
+
+    def test_timeout_is_reported_without_an_exit_code(self) -> None:
+        error = subprocess.TimeoutExpired(cmd=["tool"], timeout=1)
+        with patch("proof.cli.subprocess.run", side_effect=error):
+            result = run_command("slow check", ["tool"], Path.cwd(), 1, "json")
+
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+        self.assertEqual(result["timeout_seconds"], 1)
+
+
+class JsonReportTests(unittest.TestCase):
+    def test_check_emits_one_parseable_json_document(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".proof.toml").write_text(
+                'version = 1\n'
+                '[[checks]]\n'
+                'name = "unit tests"\n'
+                'run = ["python", "-m", "unittest"]\n',
+                encoding="utf-8",
+            )
+            git_result = {
+                "name": "Git whitespace check",
+                "kind": "builtin",
+                "command": ["git", "diff", "--check", "HEAD"],
+                "status": "passed",
+                "exit_code": 0,
+                "duration_ms": 2,
+                "timeout_seconds": 30,
+                "error": None,
+            }
+            command_result = {
+                "name": "unit tests",
+                "kind": "configured",
+                "command": ["python", "-m", "unittest"],
+                "status": "passed",
+                "exit_code": 0,
+                "duration_ms": 12,
+                "timeout_seconds": 120,
+                "error": None,
+            }
+            output = StringIO()
+            with (
+                patch("proof.cli.run_git_whitespace_check", return_value=git_result),
+                patch("proof.cli.run_command", return_value=command_result),
+                redirect_stdout(output),
+            ):
+                exit_code = command_check(root, None, "json")
+
+        report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["tool"], "proof")
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(report["summary"], {"passed": 2, "failed": 0, "total": 2})
+        self.assertEqual(len(report["checks"]), 2)
+
+    def test_invalid_config_emits_json_error(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".proof.toml").write_text("version = 2\n", encoding="utf-8")
+            output = StringIO()
+            with redirect_stdout(output):
+                exit_code = command_check(root, None, "json")
+
+        report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 2)
+        self.assertEqual(report["status"], "invalid")
+        self.assertIn("version = 1", report["error"])
 
 
 if __name__ == "__main__":
