@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = "Python example"
+run = ["python", "main.py"]
+timeout = 30
