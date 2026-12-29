@@ -132,6 +132,43 @@ class BuiltinCheckTests(unittest.TestCase):
         self.assertEqual(result["timeout_seconds"], 30)
 
 
+    def test_untracked_file_whitespace_error_fails_check(self) -> None:
+        tracked = subprocess.CompletedProcess(args=["git", "diff"], returncode=0, stdout="", stderr="")
+        untracked = subprocess.CompletedProcess(
+            args=["git", "ls-files"], returncode=0, stdout=b"new file.py\0", stderr=b""
+        )
+        whitespace = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=3,
+            stdout="new file.py:1: trailing whitespace.\n", stderr=""
+        )
+        with patch("proof.cli.subprocess.run", side_effect=[tracked, untracked, whitespace]) as run:
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("new file.py", result["error"])
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_args_list[2].args[0][-1], "new file.py")
+
+    def test_clean_untracked_file_is_accepted(self) -> None:
+        tracked = subprocess.CompletedProcess(args=["git", "diff"], returncode=0, stdout="", stderr="")
+        untracked = subprocess.CompletedProcess(
+            args=["git", "ls-files"], returncode=0, stdout=b"new file.py\0", stderr=b""
+        )
+        clean = subprocess.CompletedProcess(args=["git", "diff"], returncode=1, stdout="", stderr="")
+        with patch("proof.cli.subprocess.run", side_effect=[tracked, untracked, clean]) as run:
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(run.call_count, 3)
+        self.assertTrue(all(call.args[0][0:2] != ["git", "add"] for call in run.call_args_list))
+
+    def test_untracked_file_enumeration_timeout_is_reported(self) -> None:
+        tracked = subprocess.CompletedProcess(args=["git", "diff"], returncode=0, stdout="", stderr="")
+        timeout = subprocess.TimeoutExpired(cmd=["git", "ls-files", "--others"], timeout=30)
+        with patch("proof.cli.subprocess.run", side_effect=[tracked, timeout]):
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+
+
 class JsonReportTests(unittest.TestCase):
     def test_check_emits_one_parseable_json_document(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
