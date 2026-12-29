@@ -189,7 +189,7 @@ class NativePolyglotIntegrationTests(unittest.TestCase):
             {
                 "main.cpp": (
                     "#include <iostream>\n"
-                    "int main() { std::cout << \"PROOF_CPP_OK\n\"; }\n"
+                    "int main() { std::cout << \"PROOF_CPP_OK\\n\"; }\n"
                 )
             },
             [
