@@ -1,0 +1,6 @@
+version = 1
+
+[[checks]]
+name = "Rust example"
+run = ["cargo", "run", "--quiet"]
+timeout = 120
