@@ -143,13 +143,21 @@ Use the same command in your workflow:
 | `1` | A check failed, timed out or could not start. |
 | `2` | The repository or configuration is invalid. |
 
+## Machine-readable reports
+
+Use `proof check --format json` to emit one JSON document on standard output. Configured command output is sent to standard error in this mode, so it cannot corrupt the report stream. The report includes a schema version, repository path, overall status, aggregate counts, and an ordered result for each executed check.
+
+Each check result records its name, kind (`builtin` or `configured`), argument-vector command, status (`passed`, `failed`, or `timed_out`), exit code, elapsed milliseconds, timeout, and an optional error message. Invalid repository/configuration input returns exit code `2` and a JSON error object.
+
+The report schema is currently version `1`; consumers should check `schema_version` before interpreting fields. Timing values are observational and are not deterministic.
+
 ## Roadmap
 
 PROOF is an early foundation. Planned work:
 
 - [ ] Detect project ecosystems and suggest checks—never execute guessed commands.
 - [ ] Include untracked files in change validation.
-- [ ] Emit structured results for editors and CI.
+- [x] Emit structured results for editors and CI (JSON schema v1).
 - [ ] Add transparent, opt-in dependency and supply-chain signals.
 - [ ] Publish GitHub annotations and pull-request summaries.
 
