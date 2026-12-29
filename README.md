@@ -1,63 +1,67 @@
-<!-- PROOF: one verification command for every repository. -->
-
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=36&duration=2600&pause=900&color=A7CD97&center=true&vCenter=true&repeat=true&width=760&height=62&lines=PROOF;One+command.+Every+check.;Know+what+passed.+Know+what+failed." alt="PROOF — One command. Every check." />
+<a href="https://raw.githubusercontent.com/zayeralam/PROOF/main/assets/proof-ambient.svg">
+  <img src="https://raw.githubusercontent.com/zayeralam/PROOF/main/assets/proof-ambient.svg" alt="PROOF — a softly animated illustration of explicit, repeatable repository verification" width="100%" />
+</a>
 
-<p><strong>One predictable command to run your repository's checks locally and in CI.</strong></p>
+# PROOF
+
+**One command. Every declared check.**
+
+A local-first verification runner that gives a repository one predictable entry point for its existing tests, linters and build commands.
 
 <p>
   <a href="https://github.com/zayeralam/PROOF/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/zayeralam/PROOF/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/runtime%20dependencies-0-7C9A6D?style=flat-square" alt="Zero runtime dependencies" />
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-78927D?style=flat-square" alt="Zero runtime dependencies" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8A8F98?style=flat-square" alt="Apache 2.0 license" /></a>
 </p>
 
-<p>
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#configuration">Configuration</a> ·
-  <a href="#roadmap">Roadmap</a>
-</p>
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [JSON reports](#machine-readable-reports) · [Roadmap](#roadmap)
+
+<sub>The illustration uses low-motion animation in the README. <a href="https://raw.githubusercontent.com/zayeralam/PROOF/main/assets/proof-ambient.svg">Open the SVG directly</a> for its gentle pointer-hover response. GitHub renders README images as non-interactive images, so hover effects cannot run inside the embedded image.</sub>
 
 </div>
 
 ---
 
-## Why PROOF?
+## About
 
-Tests, linters and build commands are scattered across scripts and CI files. PROOF gives them one explicit entry point—without replacing the tools a project already uses.
+PROOF is a deterministic entry point for repository-level checks. Instead of remembering different commands or relying on undocumented local routines, contributors run one command against an explicit, version-controlled configuration.
 
-- **One command:** run the checks declared by the repository.
-- **Language-agnostic:** use existing test, lint and build tools.
-- **Predictable:** checks run in order, from the repository root.
-- **Local-first:** no account, daemon or runtime dependencies.
-- **CI-ready:** use the same command on a developer machine and in automation.
+It orchestrates existing tools; it does not replace them, invent checks, or claim that a passing run proves software is correct.
 
-> PROOF reports the checks you ran. It does not certify that software is bug-free or secure.
+| Design principle | What it means |
+| --- | --- |
+| **Explicit execution** | Every project check is declared in \`.proof.toml\`. |
+| **Deterministic ordering** | Configured checks run in declaration order from the repository root. |
+| **No shell interpolation** | Commands are argument arrays, not shell strings. |
+| **Bounded execution** | Git validation and configured checks have timeouts. |
+| **Local-first** | No account, daemon or runtime package dependencies. |
+| **Machine-readable** | Versioned JSON results are available for automation. |
 
 ## Quick start
 
-**Requirements:** Python 3.11+, Git, and the tools your checks call.
+**Requirements:** Python 3.11+, Git, and the tools your configured checks call.
 
-Install PROOF from this repository:
+Install PROOF:
 
-```bash
+\`\`\`bash
 git clone https://github.com/zayeralam/PROOF.git
 cd PROOF
 python -m pip install .
-```
+\`\`\`
 
 Move to the Git repository you want to verify:
 
-```bash
+\`\`\`bash
 cd path/to/your-project
 proof init
-```
+\`\`\`
 
-Edit the generated `.proof.toml` and declare real project commands:
+Edit the generated \`.proof.toml\`:
 
-```toml
+\`\`\`toml
 version = 1
 
 [[checks]]
@@ -69,113 +73,117 @@ timeout = 120
 name = "lint"
 run = ["ruff", "check", "."]
 timeout = 60
-```
+\`\`\`
 
-Run:
+Run the verification:
 
-```bash
+\`\`\`bash
 proof check
-```
+\`\`\`
 
 ## How it works
 
-```text
-                 YOUR GIT REPOSITORY
-                          |
-                          v
-                     proof check
-                          |
-              +-----------+-----------+
-              v                       v
-       Git whitespace check     .proof.toml checks
-                                      |
-                              +-------+-------+
-                              v       v       v
-                            tests    lint    build
-                              |       |       |
-                              +-------+-------+
-                                      |
-                                      v
-                                  PASS / FAIL
-```
+\`\`\`text
+                   GIT REPOSITORY
+                         |
+                         v
+                    proof check
+                         |
+             +-----------+-----------+
+             |                       |
+             v                       v
+    Built-in Git validation    .proof.toml checks
+             |                       |
+    tracked + untracked         tests / lint / build
+             |                       |
+             +-----------+-----------+
+                         |
+                         v
+                    PASS / FAIL
+\`\`\`
 
-PROOF checks tracked changes with `git diff --check HEAD`, enumerates non-ignored untracked files, and checks each untracked file without staging it. It then executes configured checks in their listed order. Git operations and configured commands have bounded timeouts.
+The built-in check runs \`git diff --check HEAD\` for tracked changes, then enumerates non-ignored untracked files and checks them without staging or modifying the Git index. Configured checks run afterward, in order.
 
 ## Configuration
 
-The default file is `.proof.toml`.
+The default configuration file is \`.proof.toml\`.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `version` | Yes | Must be `1`. |
-| `checks` | No | Ordered array of check tables. |
-| `checks[].name` | Yes | Unique, non-empty check name. |
-| `checks[].run` | Yes | Non-empty array of command arguments. |
-| `checks[].timeout` | No | Seconds; defaults to `120`, maximum `3600`. |
+| \`version\` | Yes | Must be \`1\`. |
+| \`checks\` | No | Ordered array of check tables. |
+| \`checks[].name\` | Yes | Unique, non-empty check name. |
+| \`checks[].run\` | Yes | Non-empty array of command arguments. |
+| \`checks[].timeout\` | No | Seconds; defaults to \`120\`, maximum \`3600\`. |
 
-Use another config file:
+Use a different configuration file:
 
-```bash
+\`\`\`bash
 proof check --config config/proof.toml
-```
+\`\`\`
 
-**Execution safety:** commands are argument arrays and run without a shell, but they still execute local programs. Only run configuration files you trust.
+**Execution boundary:** PROOF does not invoke a shell, but configured commands still execute local programs with the current user's permissions. Only run configuration you trust.
 
-## CI
+## CI integration
 
-The included GitHub Actions matrix tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and Windows.
+The repository CI workflow tests Python 3.11, 3.12 and 3.13 on Ubuntu, macOS and Windows.
 
-Use the same command in your workflow:
+Use the same command in your own workflow:
 
-```yaml
+\`\`\`yaml
 - name: Install PROOF
   run: python -m pip install .
 
 - name: Verify repository
   run: proof check
-```
+\`\`\`
+
+## Machine-readable reports
+
+Run:
+
+\`\`\`bash
+proof check --format json
+\`\`\`
+
+The command emits one JSON document on standard output. Configured command output is sent to standard error so it cannot corrupt the report stream.
+
+Schema version \`1\` includes repository path, overall status, aggregate counts, notices and ordered per-check results. Each result records its command, status, exit code, elapsed time, timeout and optional error. The published [JSON Schema](docs/schemas/report-v1.schema.json) defines successful reports and invalid-invocation responses.
+
+If no project checks are configured, the report explicitly states that only the built-in Git validation ran. Timing values are observational, not deterministic.
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Every executed check passed. |
-| `1` | A check failed, timed out or could not start. |
-| `2` | The repository or configuration is invalid. |
-
-## Machine-readable reports
-
-Use `proof check --format json` to emit one JSON document on standard output. Configured command output is sent to standard error in this mode, so it cannot corrupt the report stream. The report includes a schema version, repository path, overall status, aggregate counts, notices, and an ordered result for each executed check. If no project checks are configured, a notice makes clear that only the built-in Git whitespace check ran.
-
-Each check result records its name, kind (`builtin` or `configured`), argument-vector command, status (`passed`, `failed`, or `timed_out`), exit code, elapsed milliseconds, timeout, and an optional error message. Invalid repository/configuration input returns exit code `2` and a JSON error object.
-
-The report schema is currently version `1`; consumers should check `schema_version` before interpreting fields. The published [JSON Schema](docs/schemas/report-v1.schema.json) defines both successful reports and invalid-invocation responses. Timing values are observational and are not deterministic.
+| \`0\` | Every executed check passed. |
+| \`1\` | A check failed, timed out or could not start. |
+| \`2\` | The repository or configuration is invalid. |
 
 ## Roadmap
 
-PROOF is an early foundation. Planned work:
+PROOF is an early-stage foundation. Planned work is deliberately separated from shipped behavior.
 
-- [ ] Detect project ecosystems and suggest checks—never execute guessed commands.
-- [x] Include non-ignored untracked files in whitespace validation without modifying the Git index.
-- [x] Emit structured results for editors and CI (JSON schema v1).
-- [ ] Add transparent, opt-in dependency and supply-chain signals.
+- [ ] Detect project ecosystems and suggest checks without silently executing guessed commands.
+- [x] Validate non-ignored untracked files without modifying the Git index.
+- [x] Publish structured JSON results with a versioned schema.
+- [ ] Add opt-in, transparent dependency and supply-chain signals.
 - [ ] Publish GitHub annotations and pull-request summaries.
-
-Roadmap items are plans, not shipped capabilities.
+- [ ] Add ecosystem-specific adapters with explicit, reviewable execution plans.
 
 ## Current boundaries
 
-Today PROOF provides Git whitespace validation for tracked staged/unstaged changes and non-ignored untracked files, ordered TOML-configured commands, bounded execution timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
+Today PROOF provides Git whitespace validation for tracked changes and non-ignored untracked files, ordered TOML-configured commands, bounded execution timeouts, human-readable output, versioned JSON reports and a cross-platform CI workflow.
 
-It does not infer project commands, inspect program semantics, scan dependencies, analyze security or certify correctness. Git-ignored files are intentionally excluded from untracked-file validation.
+It does **not** inspect program semantics, infer or run undeclared checks, scan dependencies, perform security analysis, or certify correctness. Git-ignored files are intentionally excluded from untracked-file validation.
 
 ## Development
 
-```bash
+\`\`\`bash
 python -m pip install --no-deps .
 python -m unittest discover -s tests -v
 proof check
-```
+\`\`\`
 
 ## License
 
