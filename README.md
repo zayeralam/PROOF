@@ -1,46 +1,65 @@
-# PROOF
+<!--
+  PROOF — repository verification, without another framework.
+  The animated headline is rendered by readme-typing-svg.
+-->
 
-**A tiny, local-first verification runner for software repositories.**
+<div align="center">
 
-PROOF gives every repository one consistent command for running its own checks. It starts with a Git whitespace check, then runs the exact test, lint, build, or security commands you explicitly configure.
+<a href="https://github.com/zayeralam/PROOF">
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=34&duration=2600&pause=900&color=A7CD97&center=true&vCenter=true&repeat=true&width=760&height=58&lines=PROOF;One+command.+Your+checks.;Know+what+passed.+Know+what+failed." alt="PROOF — One command. Your checks." />
+</a>
 
-It is intentionally small: Python 3.11+, zero runtime dependencies, no daemon, no account, and no network calls.
+<p><strong>A tiny, local-first verification runner for software repositories.</strong></p>
 
-> PROOF does not claim that a passing check proves software is bug-free. It makes the checks you choose repeatable and visible.
+<p>
+  <a href="https://github.com/zayeralam/PROOF/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/zayeralam/PROOF/ci.yml?branch=work%2Finitial-core&style=flat-square&label=CI" alt="CI status" /></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-7C9A6D?style=flat-square" alt="Zero runtime dependencies" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8A8F98?style=flat-square" alt="Apache 2.0 license" /></a>
+</p>
 
-## Why PROOF?
+<p>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
 
-Every project has its own toolchain. PROOF does not replace those tools or force a new framework on a repository. It gives them one predictable entry point.
+</div>
 
-- **Local-first:** checks run on your machine.
-- **Language-agnostic:** configure commands for any toolchain available in your environment.
-- **Explicit:** PROOF never guesses which tests or build commands your project should run.
-- **Small:** standard-library implementation with no runtime dependencies.
-- **CI-friendly:** the same command works locally and in continuous integration.
+---
 
-## Requirements
+## The idea
 
-- Python 3.11 or newer
-- Git available on `PATH`
-- The tools required by your configured checks
+Every repository has checks. Every team runs them differently.
 
-## Install
+**PROOF gives a repository one predictable command** to run its explicitly configured checks—locally and in CI—without replacing the tools already in use.
 
-From a clone of this repository:
+- **Local-first:** checks execute on your machine.
+- **Language-agnostic:** call the tools your project already uses.
+- **Explicit:** no guessed test commands or hidden project behavior.
+- **Small:** Python standard library at runtime; no daemon or account.
+- **CI-friendly:** one command locally and in continuous integration.
+
+> A passing check is evidence about the checks you ran—not a proof that software is bug-free or secure.
+
+## Quick start
+
+**Requirements:** Python 3.11+, Git, and the tools used by your own checks.
+
+Install PROOF from a clone:
 
 ```bash
 python -m pip install .
 ```
 
-## Quick start
-
-Run these commands from any Git repository:
+Inside any Git repository:
 
 ```bash
 proof init
 ```
 
-Open the generated `.proof.toml` and add the commands your project already uses:
+Add the checks your project already uses to the generated `.proof.toml`:
 
 ```toml
 version = 1
@@ -56,32 +75,71 @@ run = ["ruff", "check", "."]
 timeout = 60
 ```
 
-Then run:
+Run the same entry point every time:
 
 ```bash
 proof check
 ```
 
-PROOF always checks tracked staged and unstaged changes for Git whitespace errors. It then runs each configured check from the repository root, in the order listed.
+## How it works
+
+<div align="center">
+
+```text
+                 YOUR GIT REPOSITORY
+                          │
+                          ▼
+                    proof check
+                          │
+             ┌────────────┴────────────┐
+             ▼                         ▼
+     Git whitespace check      .proof.toml checks
+                                       │
+                              ┌────────┼────────┐
+                              ▼        ▼        ▼
+                            tests     lint     build
+                              │        │        │
+                              └────────┼────────┘
+                                       ▼
+                                PASS / FAIL
+```
+
+</div>
+
+PROOF runs the built-in Git whitespace check, then executes configured checks in their listed order from the repository root. Each command has an explicit timeout.
 
 ## Configuration
 
-The configuration file defaults to `.proof.toml`.
+The default configuration file is `.proof.toml`.
 
-| Field | Required | Meaning |
+| Key | Required | Behavior |
 | --- | --- | --- |
 | `version` | Yes | Must be `1`. |
-| `checks` | No | Ordered array of checks. |
-| `checks[].name` | Yes | Unique, non-empty display name. |
+| `checks` | No | Ordered array of check tables. |
+| `checks[].name` | Yes | Unique, non-empty check name. |
 | `checks[].run` | Yes | Non-empty array of command arguments. |
-| `checks[].timeout` | No | Timeout in seconds; defaults to 120. Maximum: 3600. |
+| `checks[].timeout` | No | Seconds; defaults to `120`, maximum `3600`. |
 
-Commands are argument arrays, not shell strings. PROOF uses subprocess execution without a shell, from the repository root. This avoids shell interpolation, but configured commands are still executable code: only run configurations you trust.
-
-Use another configuration path with:
+Use a different configuration file:
 
 ```bash
 proof check --config config/proof.toml
+```
+
+**Execution safety:** commands are argument arrays and run without a shell, but they are still local programs. Only run configuration files you trust.
+
+## CI
+
+The included GitHub Actions workflow tests Python 3.11, 3.12, and 3.13 on Ubuntu, macOS, and Windows.
+
+Use the same command in your own workflow:
+
+```yaml
+- name: Install PROOF
+  run: python -m pip install .
+
+- name: Verify repository
+  run: proof check
 ```
 
 ## Exit codes
@@ -89,30 +147,27 @@ proof check --config config/proof.toml
 | Code | Meaning |
 | --- | --- |
 | `0` | Every executed check passed. |
-| `1` | One or more checks failed, timed out, or could not start. |
-| `2` | PROOF could not run because the repository or configuration was invalid. |
+| `1` | A check failed, timed out, or could not start. |
+| `2` | The repository or configuration is invalid. |
 
-## Continuous integration
+## Roadmap
 
-The repository's GitHub Actions workflow tests Python 3.11–3.13 on Linux, macOS, and Windows. In your own workflow, install PROOF and run the same command:
+PROOF is an early foundation. The next work should make verification more useful without making it opaque:
 
-```yaml
-- name: Install PROOF
-  run: python -m pip install .
+- [ ] Detect project ecosystems and suggest checks without silently executing them.
+- [ ] Improve whitespace and change validation, including untracked files.
+- [ ] Add structured machine-readable results for editors and CI.
+- [ ] Add language-aware checks behind explicit, testable interfaces.
+- [ ] Add dependency and supply-chain signals with transparent evidence.
+- [ ] Add GitHub annotations and pull-request summaries.
 
-- name: Verify changes
-  run: proof check
-```
+Ideas and reproducible bug reports are welcome. Roadmap items are plans, not shipped capabilities.
 
-## Current scope
+## Current boundaries
 
-PROOF is an early foundation, not yet a universal correctness oracle. Today it provides:
+Today PROOF provides a Git whitespace check for tracked staged and unstaged changes, ordered TOML-configured commands, per-command timeouts, and a cross-platform test workflow.
 
-1. A Git whitespace check for tracked staged and unstaged changes.
-2. Ordered, explicitly configured project checks with per-command timeouts.
-3. A small CLI and a cross-platform test workflow.
-
-It does not yet inspect untracked files for whitespace errors, infer project commands, analyze program semantics, scan dependencies, or certify security. Those capabilities should only be added with clear behavior, tests, and measurable evidence.
+It does **not** currently infer project commands, inspect program semantics, scan dependencies, analyze security, or certify correctness. It also does not check untracked files for whitespace errors.
 
 ## Development
 
@@ -125,3 +180,9 @@ proof check
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Small surface. Explicit checks. Useful evidence.</sub>
+</div>
