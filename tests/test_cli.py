@@ -169,6 +169,21 @@ class BuiltinCheckTests(unittest.TestCase):
             all(call.args[0][0:2] != ["git", "add"] for call in run.call_args_list)
         )
 
+    def test_untracked_file_check_timeout_is_reported(self) -> None:
+        tracked = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=0, stdout="", stderr=""
+        )
+        untracked = subprocess.CompletedProcess(
+            args=["git", "ls-files"], returncode=0, stdout=b"slow.txt\0", stderr=b""
+        )
+        timeout = subprocess.TimeoutExpired(cmd=["git", "diff"], timeout=30)
+        with patch(
+            "proof.cli.subprocess.run", side_effect=[tracked, untracked, timeout]
+        ):
+            result = run_git_whitespace_check(Path.cwd(), "json")
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+
     def test_untracked_file_enumeration_timeout_is_reported(self) -> None:
         tracked = subprocess.CompletedProcess(args=["git", "diff"], returncode=0, stdout="", stderr="")
         timeout = subprocess.TimeoutExpired(cmd=["git", "ls-files", "--others"], timeout=30)
